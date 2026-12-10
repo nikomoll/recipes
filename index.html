@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipes</title>
+<style>
+  :root{
+    --bg:#faf7f2; --card:#ffffff; --ink:#2a2622; --muted:#7a7068; --line:#e8e1d7;
+    --accent:#c0562b; --accent-soft:#f6e6dc; --chip:#f1ece5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1b1917; --card:#24211e; --ink:#eee7de; --muted:#a59a8e; --line:#3a352f;
+      --accent:#e57a4b; --accent-soft:#3a2a21; --chip:#2f2b27; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{max-width:1100px;margin:0 auto;padding:40px 20px 12px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:2.4rem;margin:0 0 4px;letter-spacing:-.01em}
+  header p{margin:0;color:var(--muted)}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .tools input{flex:1 1 240px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;
+    background:var(--card);color:var(--ink);font-size:1rem}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:.9rem}
+  .tag.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:1100px;margin:0 auto;padding:12px 20px 60px;display:grid;grid-template-columns:240px 1fr;gap:28px}
+  nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
+  nav a{display:block;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.95rem}
+  nav a:hover{background:var(--chip)}
+  nav a small{color:var(--muted)}
+  .recipe{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-bottom:24px;scroll-margin-top:16px}
+  .recipe h2{font-family:Georgia,serif;font-size:1.6rem;margin:0 0 2px}
+  .meta{color:var(--muted);font-size:.92rem;margin-bottom:14px}
+  .scaler{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft);
+    padding:12px 14px;border-radius:12px;margin:10px 0 18px}
+  .scaler label{font-weight:600;font-size:.92rem}
+  .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+  .stepper button{border:0;background:transparent;color:var(--ink);width:34px;height:34px;font-size:1.1rem;cursor:pointer}
+  .stepper button:hover{background:var(--chip)}
+  .stepper input{width:64px;height:34px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);
+    text-align:center;font-size:1rem;background:var(--card);color:var(--ink)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:.88rem}
+  .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .factor{color:var(--muted);font-size:.88rem;margin-left:auto}
+  .cols{display:grid;grid-template-columns:minmax(260px,1fr) 1.3fr;gap:28px}
+  h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:16px 0 6px}
+  h3:first-child{margin-top:0}
+  ul.ing{list-style:none;padding:0;margin:0}
+  ul.ing li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  ul.ing li:last-child{border-bottom:0}
+  .q{min-width:92px;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .q.na{color:var(--muted);font-weight:400}
+  li.changed .q{color:var(--accent)}
+  ol.steps{padding-left:20px;margin:0}
+  ol.steps li{margin-bottom:8px}
+  .notes{color:var(--muted);font-size:.93rem}
+  .notes li{margin-bottom:4px}
+  .hint{font-size:.82rem;color:var(--muted);margin-top:6px}
+  @media (max-width:820px){
+    main{grid-template-columns:1fr} nav{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}
+    .cols{grid-template-columns:1fr} .recipe{padding:20px}
+  }
+  @media print{ nav,.tools,.scaler .chips,.stepper button{display:none} main{display:block} .recipe{break-inside:avoid} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recipes</h1>
+  <p>Each recipe scales on its own: change the servings (or batch size) and every quantity updates.</p>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search recipes or ingredients…">
+    <div class="tags" id="tags"></div>
+  </div>
+</header>
+<main>
+  <nav id="toc"></nav>
+  <section id="list"></section>
+</main>
+
+<script>
+/* ---------- Recipe data ----------
+   Each ingredient: [quantity|null, unit, name]. quantity null = not scaled ("to taste").
+   A quantity can be a [min,max] range. */
+const RECIPES = [
+{
+  id:"tiramisu", title:"Tiramisu – The Original Recipe", tag:"Dessert",
+  yield:{n:6, unit:"servings", step:1},
+  groups:[{items:[
+    [500,"g","Galbani mascarpone"],
+    [6,"","eggs"],
+    [150,"g","sugar"],
+    [300,"g","ladyfingers (Savoiardi)"],
+    [750,"ml","strong coffee / espresso"],
+    [50,"g","liqueur of your choice (e.g. Amaretto, Marsala or rum)"],
+    [null,"","unsweetened cocoa powder, for dusting"]
+  ]}]
+},
+{
+  id:"cookies", title:"Chocolate Chip Cookies", source:"JoyFoodSunshine", tag:"Baking",
+  yield:{n:36, unit:"cookies", step:6}, time:"about 30 min · no chilling needed",
+  groups:[{items:[
+    [227,"g","salted butter, softened"],
+    [232,"g","granulated sugar"],
+    [213,"g","light brown sugar, packed"],
+    [2,"tsp","vanilla extract"],
+    [2,"","large eggs"],
+    [410,"g","all-purpose flour (Type 405/550)"],
+    [1,"tsp","baking soda (Natron)"],
+    [0.5,"tsp","baking powder"],
+    [1,"tsp","fine sea salt (or half as much iodized table salt)"],
+    [340,"g","semisweet chocolate chips"]
+  ]}],
+  steps:[
+    "Preheat the oven to 190 °C (177 °C fan) and line three trays with baking paper.",
+    "Whisk together the flour, baking soda, baking powder and salt.",
+    "Beat the butter and sugars for 1 minute. Add the eggs and vanilla and beat for 1 more minute.",
+    "Mix in the dry ingredients until just combined, then mix in the chocolate.",
+    "Roll into balls of about 40–45 g and bake for 8–10 minutes.",
+    "Leave them on the tray for 5 minutes, then cool on a rack."
+  ],
+  notes:["Take them out while they still look slightly underdone.","If they spread too much, chill the dough for 30–60 minutes."]
+},
+{
+  id:"thai-basil-chicken", title:"Thai Basil Chicken", tag:"Main",
+  yield:{n:900, unit:"g chicken", step:100},
+  groups:[{items:[
+    [900,"g","ground chicken"],
+    [[90,120],"ml","oil"],
+    [6,"","Thai bird chilies or holland chilies (de-seeded if desired, thinly sliced)"],
+    [6,"","shallots, thinly sliced"],
+    [10,"","garlic cloves, sliced"],
+    [16,"g","sugar (or honey)"],
+    [60,"ml","soy sauce"],
+    [30,"ml","fish sauce"],
+    [160,"ml","low-sodium chicken broth (or water)"],
+    [2,"bunch","holy or Thai basil leaves"]
+  ]}]
+},
+{
+  id:"thai-red-curry", title:"Thai Red Curry", tag:"Main",
+  yield:{n:800, unit:"ml coconut milk", step:50},
+  groups:[
+    {name:"Red curry paste – choose one", items:[
+      [160,"g","Thai red curry paste (store-bought, Maesri is best)"],
+      [1,"quantity","homemade Thai red curry paste (instead of the jar)"]
+    ]},
+    {name:"Extras – only with jar curry paste", items:[
+      [4,"","garlic cloves, minced (~20 g)"],
+      [20,"g","fresh ginger, finely grated"],
+      [30,"g","lemongrass paste or finely chopped fresh lemongrass"]
+    ]},
+    {name:"Curry", items:[
+      [90,"ml","vegetable oil (or canola or peanut)"],
+      [500,"ml","chicken broth/stock, low sodium"],
+      [800,"ml","coconut milk (full fat)"],
+      [12,"","kaffir lime leaves"],
+      [30,"g","sugar (white, brown or palm)"],
+      [20,"ml","fish sauce, plus more to taste"],
+      [700,"g","chicken thighs (boneless, skinless), cut into ~1 cm slices"],
+      [300,"g","pumpkin or butternut squash, cut into ~1.5 cm cubes"],
+      [240,"g","green beans, trimmed, cut into ~5 cm pieces"],
+      [24,"","Thai basil leaves"]
+    ]},
+    {name:"Garnish & serving (optional)", items:[
+      [null,"","fresh red chilli slices (small = spicy, large = milder)"],
+      [null,"","fresh coriander/cilantro leaves"],
+      [null,"","steamed jasmine rice"]
+    ]}
+  ],
+  steps:[
+    "Heat the oil in a large heavy-based skillet over medium-high heat.",
+    "Add the curry paste and extras (if using jar paste) and cook for about 2 minutes so it dries out.",
+    "Add the chicken broth and stir to dissolve the paste. Simmer rapidly for 3 minutes or until the liquid reduces by half.",
+    "Add the coconut milk, lime leaves, sugar and fish sauce. Stir, then add the chicken.",
+    "Spread the chicken out, bring to a simmer, then turn the heat down to medium. Simmer for about 8–10 minutes until the sauce reduces, the chicken is cooked and the sauce is almost as thick as you want.",
+    "Taste: add more fish sauce or shrimp paste for saltiness, sugar for sweetness.",
+    "Add the pumpkin and beans and stir. Cook for 3 minutes or until the pumpkin is just cooked and the sauce has thickened.",
+    "Remove from the heat and stir through a handful of Thai basil leaves.",
+    "Serve over jasmine rice, garnished with red chilli slices and coriander if desired."
+  ]
+},
+{
+  id:"meatballs", title:"Meatballs with Ricotta", tag:"Main",
+  yield:{n:7, unit:"servings", step:1, label:"serves 6–8"},
+  groups:[
+    {name:"Meatballs", items:[
+      [340,"g","ground beef (85–90% lean)"],
+      [340,"g","ground pork"],
+      [null,"","nonstick cooking spray, as needed"],
+      [15,"ml","olive oil"],
+      [75,"g","yellow onion, diced (~½ medium)"],
+      [24,"g","garlic, finely chopped (~8 cloves)"],
+      [170,"g","whole-milk ricotta"],
+      [45,"g","panko breadcrumbs"],
+      [2,"","large eggs (~110 g)"],
+      [60,"g","Parmesan, finely grated"],
+      [10,"g","fresh parsley, chopped"],
+      [10,"g","fresh basil, chopped"],
+      [15,"ml","Italian seasoning"],
+      [5,"ml","crushed red pepper flakes (optional, up to)"],
+      [null,"","kosher salt, to taste"],
+      [null,"","ground black pepper, to taste"]
+    ]},
+    {name:"Simple tomato sauce", items:[
+      [15,"ml","olive oil"],
+      [75,"g","yellow onion, diced"],
+      [12,"g","garlic, finely chopped (~4 cloves)"],
+      [5,"ml","crushed red pepper flakes (optional, up to)"],
+      [60,"g","tomato paste"],
+      [120,"ml","dry white wine"],
+      [794,"g","crushed fire-roasted tomatoes (one 28 oz can)"],
+      [397,"g","diced fire-roasted tomatoes (one 14 oz can)"],
+      [120,"ml","water"],
+      [30,"g","Parmesan, grated"],
+      [10,"g","fresh parsley, chopped"],
+      [10,"g","fresh basil, chopped"],
+      [null,"","kosher salt, to taste"],
+      [null,"","ground black pepper, to taste"]
+    ]}
+  ],
+  steps:["Bake the meatballs at 220 °C for 10 minutes, then broil for another 5–8 minutes until golden brown."],
+  notes:["For a much larger batch, bake a few minutes longer, check the inside reaches 71 °C, and use two pans so the meatballs aren't crowded."]
+},
+{
+  id:"involtini", title:"Involtini alla Romana (Roman-Style Beef Rolls)", tag:"Main",
+  yield:{n:4, unit:"servings", step:1}, time:"Prep 20 min · cook about 45 min · easy",
+  intro:"A traditional second course from Lazio: thin slices of beef rolled around raw ham, carrot and celery, then slowly braised in tomato sauce. The Roman original uses no cheese inside the roll.",
+  groups:[
+    {name:"For the rolls", items:[
+      [8,"","thin slices of beef (top round or rump), about 500 g in total"],
+      [8,"","thin slices of raw ham (prosciutto crudo)"],
+      [1,"","medium carrot, cut into thin matchsticks"],
+      [2,"","celery stalks, cut into thin matchsticks"],
+      [null,"","salt and freshly ground black pepper"]
+    ]},
+    {name:"For the sauce", items:[
+      [3,"tbsp","extra-virgin olive oil"],
+      [1,"","small onion, finely chopped"],
+      [1,"","small carrot, finely chopped"],
+      [1,"","celery stalk, finely chopped"],
+      [120,"ml","dry white wine"],
+      [400,"g","tomato passata"],
+      [null,"","a few fresh basil leaves"],
+      [null,"","salt, to taste"]
+    ]}
+  ],
+  steps:[
+    "Prepare the filling: wash, trim and cut the carrot and celery into thin matchsticks roughly the length of the beef slices.",
+    "Flatten the beef: pound each slice between two sheets of plastic wrap until thin and even. Season lightly.",
+    "Fill and roll: lay a slice of prosciutto on each piece of beef, add a few carrot and celery sticks at one end, and roll up tightly. Secure with a toothpick or kitchen twine.",
+    "Make the soffritto: warm the olive oil in a wide, heavy pan over medium heat. Cook the chopped onion, carrot and celery gently for 5–7 minutes until soft but not browned.",
+    "Brown the rolls on all sides over slightly higher heat, about 4–5 minutes in total.",
+    "Deglaze with the white wine and let it bubble for a minute or two until the alcohol evaporates.",
+    "Stir in the passata, tuck in a few basil leaves and season with salt. Add a splash of water if the pan looks dry.",
+    "Cover and simmer gently for 40–45 minutes, turning the rolls now and then, until the sauce thickens and the meat is tender.",
+    "Adjust the salt, remove the toothpicks and serve the rolls with plenty of sauce."
+  ],
+  notes:[
+    "No cheese in the Roman version; the richness comes from the slow-cooked sauce.",
+    "Use good prosciutto crudo (Parma or San Daniele).",
+    "Leftover sauce is great the next day with rigatoni or pappardelle.",
+    "For even more tender meat, cook covered on very low heat for up to an hour, adding a splash of warm water if needed.",
+    "Serve with mashed or roast potatoes, or rustic bread to mop up the sauce."
+  ]
+},
+{
+  id:"pizza-dough", title:"Pizza Dough", tag:"Baking",
+  yield:{n:9, unit:"pizzas", step:0.5},
+  groups:[{items:[
+    [1500,"g","flour"],
+    [1000,"ml","water"],
+    [5,"g","dry yeast"],
+    [10,"g","honey"],
+    [25,"g","salt"],
+    [50,"g","olive oil"]
+  ]}],
+  notes:["Total dough for 9 pizzas: about 2590 g (≈ 288 g per pizza)."]
+},
+{
+  id:"ny-pizza", title:"New York Pizza Dough", tag:"Baking",
+  yield:{n:1000, unit:"g flour", step:100},
+  groups:[{items:[
+    [1000,"g","flour, all-purpose or bread"],
+    [619,"g","water (cool to room temperature)"],
+    [4.4,"g","instant dry yeast"],
+    [16.6,"g","salt"],
+    [9.8,"g","sugar"],
+    [13.4,"g","olive oil"]
+  ]}],
+  steps:["Bake for 6 minutes at 280 °C."]
+},
+{
+  id:"pancakes", title:"Pancakes", tag:"Breakfast",
+  yield:{n:1, unit:"batch", step:0.5},
+  groups:[{items:[
+    [200,"g","flour"],
+    [1,"pinch","salt"],
+    [1,"packet","baking powder"],
+    [2,"","eggs"],
+    [250,"ml","milk"],
+    [50,"g","butter"],
+    [10,"g","sugar"]
+  ]}]
+},
+{
+  id:"kartoffelsalat", title:"Kartoffelsalat", tag:"Side",
+  yield:{n:1, unit:"kg potatoes", step:0.5},
+  groups:[{items:[
+    [1,"kg","Kartoffeln (festkochend)"],
+    [2,"","rote Zwiebeln"],
+    [250,"ml","Fleischbrühe"],
+    [2,"EL","Essig"],
+    [1,"EL","Senf"],
+    [null,"","Salz"],
+    [null,"","Pfeffer"],
+    [null,"","Öl"]
+  ]}]
+},
+{
+  id:"ribs", title:"Baby Back Ribs", tag:"Main",
+  groups:[],
+  steps:[
+    "Place the spice-coated ribs on a foil-lined baking sheet, cover tightly with more foil, and bake at 150 °C until tender, about 2 hours.",
+    "To finish, brush the ribs with the sauce and broil until the sauce just starts to bubble and caramelize, 2–4 minutes."
+  ]
+}
+];
+
+/* ---------- Formatting ---------- */
+const FRACS=[[1/8,"⅛"],[1/4,"¼"],[1/3,"⅓"],[3/8,"⅜"],[1/2,"½"],[5/8,"⅝"],[2/3,"⅔"],[3/4,"¾"],[7/8,"⅞"]];
+const SPOON=new Set(["tsp","tbsp","EL","TL","cup","pinch","packet","bunch","quantity",""]);
+function fracStr(x){
+  const w=Math.floor(x), r=x-w;
+  if(r<0.06) return String(w||(x>0?"⅛":"0"));
+  if(r>0.94) return String(w+1);
+  let best=FRACS[0];
+  for(const f of FRACS) if(Math.abs(f[0]-r)<Math.abs(best[0]-r)) best=f;
+  return (w?w:"")+best[1];
+}
+function numStr(x,unit){
+  if(SPOON.has(unit)) return fracStr(x);
+  if(x>=10) return String(Math.round(x));
+  return String(Math.round(x*10)/10);
+}
+function convert(x,unit){
+  // promote g->kg and ml->l for large amounts
+  if(unit==="g"&&x>=1000) return [x/1000,"kg"];
+  if(unit==="ml"&&x>=1000) return [x/1000,"l"];
+  if(unit==="kg"&&x<1) return [x*1000,"g"];
+  return [x,unit];
+}
+function fmtQty(q,unit,f){
+  if(q===null) return null;
+  const one=v=>{let [x,u]=convert(v*f,unit); let s=(u==="kg"||u==="l")?String(Math.round(x*100)/100):numStr(x,u); return [s,u];};
+  if(Array.isArray(q)){const a=one(q[0]),b=one(q[1]);return a[0]+"–"+b[0]+(a[1]?" "+a[1]:"");}
+  const [s,u]=one(q);
+  return s+(u?" "+u:"");
+}
+
+/* ---------- Rendering ---------- */
+const state={};
+function el(tag,attrs={},html=""){const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;}
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+function renderRecipe(r){
+  const card=el("article",{class:"recipe",id:r.id,"data-tag":r.tag});
+  card.dataset.text=(r.title+" "+r.groups.flatMap(g=>g.items.map(i=>i[2])).join(" ")).toLowerCase();
+  let meta=[r.tag]; if(r.source) meta.push("after "+r.source); if(r.time) meta.push(r.time);
+  card.append(el("h2",{},esc(r.title)), el("div",{class:"meta"},esc(meta.join(" · "))));
+  if(r.intro) card.append(el("p",{},esc(r.intro)));
+
+  if(r.yield){
+    state[r.id]=r.yield.n;
+    const sc=el("div",{class:"scaler"});
+    sc.innerHTML=`<label for="y-${r.id}">Scale to</label>
+      <span class="stepper"><button type="button" data-d="-1" aria-label="Less">−</button>
+      <input id="y-${r.id}" type="number" min="0" step="${r.yield.step}" value="${r.yield.n}">
+      <button type="button" data-d="1" aria-label="More">+</button></span> <span>${esc(r.yield.unit)}</span>
+      <span class="chips">${[0.5,1,2,3].map(m=>`<button type="button" data-m="${m}" class="${m===1?"on":""}">${m===0.5?"½×":m+"×"}</button>`).join("")}</span>
+      <span class="factor">Original: ${r.yield.label||(r.yield.n+" "+r.yield.unit)}</span>`;
+    const inp=sc.querySelector("input");
+    const set=v=>{v=Math.max(0,+v||0);state[r.id]=v;inp.value=Math.round(v*100)/100;update(r,card);};
+    sc.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>set(state[r.id]+(+b.dataset.d)*r.yield.step));
+    sc.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>set(r.yield.n*(+b.dataset.m)));
+    inp.oninput=()=>{state[r.id]=Math.max(0,+inp.value||0);update(r,card);};
+    card.append(sc);
+  }
+
+  const cols=el("div",{class:"cols"});
+  const left=el("div"), right=el("div");
+  r.groups.forEach((g,gi)=>{
+    left.append(el("h3",{},esc(g.name||"Ingredients")));
+    const ul=el("ul",{class:"ing"});
+    g.items.forEach((it,ii)=>{
+      const li=el("li"); li.innerHTML=`<span class="q" data-g="${gi}" data-i="${ii}"></span><span>${esc(it[2])}</span>`;
+      ul.append(li);
+    });
+    left.append(ul);
+  });
+  if(r.yield) left.append(el("div",{class:"hint"},"Tip: type any amount in the box above, e.g. 4 servings or 1.5 kg."));
+  if(r.steps){ right.append(el("h3",{},"Method")); const ol=el("ol",{class:"steps"}); r.steps.forEach(s=>ol.append(el("li",{},esc(s)))); right.append(ol); }
+  if(r.notes){ right.append(el("h3",{},"Notes")); const ul=el("ul",{class:"notes"}); r.notes.forEach(s=>ul.append(el("li",{},esc(s)))); right.append(ul); }
+  if(!r.groups.length){ cols.style.gridTemplateColumns="1fr"; cols.append(right);} else cols.append(left,right);
+  card.append(cols);
+  update(r,card);
+  return card;
+}
+function update(r,card){
+  const f=r.yield?state[r.id]/r.yield.n:1;
+  card.querySelectorAll(".q").forEach(q=>{
+    const it=r.groups[q.dataset.g].items[q.dataset.i];
+    const s=fmtQty(it[0],it[1],f);
+    q.textContent=s===null?"–":s; q.classList.toggle("na",s===null);
+    q.parentElement.classList.toggle("changed",s!==null&&Math.abs(f-1)>1e-9);
+  });
+  card.querySelectorAll(".chips button").forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.m-f)<1e-9));
+  const fe=card.querySelector(".factor"); if(fe&&r.yield) fe.textContent=`Original: ${r.yield.label||(r.yield.n+" "+r.yield.unit)}`+(Math.abs(f-1)>1e-9?` · ×${Math.round(f*100)/100}`:"");
+}
+
+const list=document.getElementById("list"), toc=document.getElementById("toc");
+RECIPES.forEach(r=>{
+  list.append(renderRecipe(r));
+  const a=el("a",{href:"#"+r.id},`${esc(r.title.split(" (")[0])} <small>· ${r.tag}</small>`); a.dataset.id=r.id; toc.append(a);
+});
+
+/* ---------- Search & tag filter ---------- */
+const tags=["All",...new Set(RECIPES.map(r=>r.tag))]; let activeTag="All";
+const tagBox=document.getElementById("tags");
+tags.forEach(t=>{const b=el("button",{class:"tag"+(t==="All"?" on":""),type:"button"},t);b.onclick=()=>{activeTag=t;tagBox.querySelectorAll(".tag").forEach(x=>x.classList.toggle("on",x===b));filter();};tagBox.append(b);});
+const search=document.getElementById("search"); search.oninput=filter;
+function filter(){
+  const q=search.value.trim().toLowerCase();
+  document.querySelectorAll(".recipe").forEach(c=>{
+    const show=(activeTag==="All"||c.dataset.tag===activeTag)&&(!q||c.dataset.text.includes(q));
+    c.style.display=show?"":"none"; toc.querySelector(`[data-id="${c.id}"]`).style.display=show?"":"none";
+  });
+}
+</script>
+</body>
+</html>
