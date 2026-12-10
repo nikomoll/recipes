@@ -57,6 +57,7 @@
   ul.ing li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
   ul.ing li:last-child{border-bottom:0}
   .q{min-width:92px;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .q small.ml{display:block;font-weight:400;font-size:.78rem;color:var(--muted)}
   .q.na{color:var(--muted);font-weight:400}
   li.changed .q{color:var(--accent)}
   ol.steps{padding-left:20px;margin:0}
@@ -302,7 +303,7 @@ const RECIPES = [
       [[300,400],"ml","beef or vegetable stock"],
       [2,"tbsp","tomato paste"],
       [400,"g","crushed tomatoes or passata"],
-      [1.5,"tsp","dried oregano (or 1 tbsp fresh oregano leaves)"],
+      [1.5,"tsp","dried oregano (or twice the amount of fresh oregano leaves)"],
       [null,"","salt and freshly ground black pepper"]
     ]},
     {name:"To serve", items:[
@@ -381,7 +382,7 @@ const RECIPES = [
     "In a second bowl, whisk the eggs and milk, then stir in the melted butter.",
     "Pour the wet ingredients into the dry ones and stir just until no dry flour remains; a few small lumps are fine. Let the batter rest for 10 minutes.",
     "Heat a non-stick pan over medium heat and brush it lightly with butter.",
-    "Add about 3 tablespoons of batter per pancake. Cook for about 2 minutes, until bubbles appear on top and the edges look set.",
+    "Add about 3 tablespoons (45 ml) of batter per pancake. Cook for about 2 minutes, until bubbles appear on top and the edges look set.",
     "Flip and cook for another 1–2 minutes until golden. Keep finished pancakes warm in the oven at 80 °C while you cook the rest.",
     "Serve with maple syrup, fruit or a dusting of icing sugar."
   ]
@@ -484,6 +485,12 @@ function convert(x,unit){
   if(unit==="kg"&&x<1) return [x*1000,"g"];
   return [x,unit];
 }
+const SPOON_ML={tsp:5,TL:5,tbsp:15,EL:15};
+function mlStr(x){x=x<10?Math.round(x*2)/2:Math.round(x);return String(x).replace(/\.5$/,".5");}
+function metricOf(q,unit,f){
+  const m=SPOON_ML[unit]; if(!m||q===null) return "";
+  return Array.isArray(q)? mlStr(q[0]*f*m)+"–"+mlStr(q[1]*f*m)+" ml" : mlStr(q*f*m)+" ml";
+}
 function fmtQty(q,unit,f){
   if(q===null) return null;
   const one=v=>{let [x,u]=convert(v*f,unit); let s=(u==="kg"||u==="l")?String(Math.round(x*100)/100):numStr(x,u); return [s,u];};
@@ -548,6 +555,7 @@ function update(r,card){
     const it=r.groups[q.dataset.g].items[q.dataset.i];
     const s=fmtQty(it[0],it[1],f);
     q.textContent=s===null?"–":s; q.classList.toggle("na",s===null);
+    const mt=metricOf(it[0],it[1],f); if(mt){const sp=document.createElement("small");sp.className="ml";sp.textContent=mt;q.append(sp);}
     q.parentElement.classList.toggle("changed",s!==null&&Math.abs(f-1)>1e-9);
   });
   card.querySelectorAll(".chips button").forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.m-f)<1e-9));
