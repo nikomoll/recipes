@@ -204,7 +204,7 @@ const RECIPES = [
   ]
 },
 {
-  id:"meatballs", title:"Meatballs with Ricotta", tag:"Main",
+  id:"meatballs", title:"Meatballs with Ricotta", tag:"Main", source:"Plays Well With Butter", sourceUrl:"https://playswellwithbutter.com/ricotta-meatballs-with-simple-tomato-sauce/",
   yield:{n:680, unit:"g meat (beef + pork)", step:100, label:"680 g meat, serves 6–8"},
   groups:[
     {name:"Meatballs", items:[
@@ -242,7 +242,18 @@ const RECIPES = [
       [null,"","ground black pepper, to taste"]
     ]}
   ],
-  steps:["Bake the meatballs at 220 °C for 10 minutes, then broil for another 5–8 minutes until golden brown."],
+  steps:[
+    "Heat the olive oil for the meatballs in a small pan over medium heat. Cook the onion for about 5 minutes until soft and translucent, add the garlic for 30–60 seconds until fragrant, then set aside to cool.",
+    "In a large bowl, stir the panko into the ricotta and let it soak for about 10 minutes.",
+    "Meanwhile, start the sauce: heat the oil in a large pot, soften the onion, then add the garlic and chili flakes for about a minute. Stir in the tomato paste and cook 1–2 minutes until it darkens. Pour in the wine, scrape up the browned bits and let it reduce by about half.",
+    "Add both cans of tomatoes and the water, season with salt and pepper, and simmer gently for about 25 minutes, stirring now and then.",
+    "Heat the oven to 220 °C with a rack in the upper third (about 20 cm below the grill). Line a baking tray with foil and spray it with oil.",
+    "Add the cooled onion and garlic, eggs, Parmesan, parsley, basil, Italian seasoning, chili flakes, salt and pepper to the ricotta mixture and stir well. Add the beef and pork last and mix with your hands just until combined, since overmixing makes the meatballs tough.",
+    "Roll into golf-ball-sized meatballs (about 16–18 at the original amount) and space them out on the tray.",
+    "Bake for 10 minutes, then switch to the grill/broiler for 5–8 minutes until golden brown. The centre should reach 71 °C.",
+    "Transfer the meatballs into the sauce and simmer for 10 minutes. Stir in the Parmesan, parsley and basil and simmer 5 minutes more. Taste and adjust the seasoning.",
+    "Serve over pasta, in a sub roll, or on their own as a starter."
+  ],
   notes:["For a much larger batch, bake a few minutes longer, check the inside reaches 71 °C, and use two pans so the meatballs aren't crowded."]
 },
 {
@@ -391,6 +402,7 @@ function renderRecipe(r){
   card.dataset.text=(r.title+" "+r.groups.flatMap(g=>g.items.map(i=>i[2])).join(" ")).toLowerCase();
   let meta=[r.tag]; if(r.source) meta.push("after "+r.source); if(r.time) meta.push(r.time);
   card.append(el("h2",{},esc(r.title)), el("div",{class:"meta"},esc(meta.join(" · "))));
+  if(r.sourceUrl){const m=card.querySelector(".meta"); m.append(" · "); const a=el("a",{href:r.sourceUrl,target:"_blank",rel:"noopener"},"original recipe"); a.style.color="var(--accent)"; m.append(a);}
   if(r.intro) card.append(el("p",{},esc(r.intro)));
 
   if(r.yield){
