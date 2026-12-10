@@ -124,20 +124,35 @@ const RECIPES = [
   notes:["Take them out while they still look slightly underdone.","If they spread too much, chill the dough for 30–60 minutes."]
 },
 {
-  id:"thai-basil-chicken", title:"Thai Basil Chicken", tag:"Main",
-  yield:{n:900, unit:"g chicken", step:100},
-  groups:[{items:[
-    [900,"g","ground chicken"],
-    [[90,120],"ml","oil"],
-    [6,"","Thai bird chilies or holland chilies (de-seeded if desired, thinly sliced)"],
-    [6,"","shallots, thinly sliced"],
-    [10,"","garlic cloves, sliced"],
-    [16,"g","sugar (or honey)"],
-    [60,"ml","soy sauce"],
-    [30,"ml","fish sauce"],
-    [160,"ml","low-sodium chicken broth (or water)"],
-    [2,"bunch","holy or Thai basil leaves"]
-  ]}]
+  id:"thai-basil-chicken", title:"Thai Basil Chicken (Pad Kra Pao)", tag:"Main",
+  yield:{n:375, unit:"g minced meat", step:25, label:"350–400 g meat (2 generous portions)"},
+  groups:[
+    {name:"Meat", items:[
+      [[350,400],"g","minced chicken (or pork or beef)"]
+    ]},
+    {name:"Sauce (mix beforehand)", items:[
+      [15,"ml","oyster sauce, e.g. Lee Kum Kee or Healthy Boy"],
+      [15,"ml","light Thai soy sauce, e.g. Healthy Boy Thin Soy Sauce (Kikkoman in a pinch)"],
+      [[7.5,10],"ml","fish sauce, e.g. Squid Brand, Tiparos or Red Boat (use the upper amount if omitting salt)"],
+      [[2.5,5],"ml","dark Thai soy sauce, e.g. Healthy Boy Black Soy Sauce (colour and slight sweetness)"],
+      [[5,7],"g","sugar: palm sugar (finely chopped), light brown or white"],
+      [[15,30],"ml","water or chicken stock (helps the sauce coat the meat without burning)"]
+    ]},
+    {name:"Aromatics & finish", items:[
+      [[15,20],"g","garlic (about 4–5 cloves for the base amount), pounded or finely minced"],
+      [[5,15],"g","Thai bird's eye chilies (about 2–6 for the base amount, to taste)"],
+      [[15,20],"ml","neutral high-heat oil (sunflower, rapeseed or peanut)"],
+      [[25,35],"g","fresh holy basil (bai kaprao), about one large packed handful for the base amount; Italian sweet basil if unavailable"],
+      [null,"","jasmine rice and a crispy fried egg (kai dao), to serve"]
+    ]}
+  ],
+  steps:[
+    "Pound the garlic and chilies into a coarse paste in a mortar and pestle (or mince finely).",
+    "Fry the paste in the oil over medium-high heat for 20–30 seconds until fragrant.",
+    "Add the minced meat and brown it over high heat, breaking up clumps, until mostly cooked.",
+    "Pour in the pre-mixed sauce and stir-fry for 30–60 seconds until glossy and reduced.",
+    "Turn off the heat, toss in the basil and stir just until wilted (5–10 seconds). Serve over jasmine rice with a crispy fried egg."
+  ]
 },
 {
   id:"thai-red-curry", title:"Thai Red Curry", tag:"Main",
